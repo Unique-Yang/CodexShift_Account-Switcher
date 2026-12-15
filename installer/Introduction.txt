@@ -1,0 +1,9 @@
+CodexShift v1.0.0  ·  Windows x64
+
+CodexShift 是独立的第三方工具，与 OpenAI 无隶属关系。
+
+仅为当前用户安装，可选择安装文件夹、桌面快捷方式和启动选项。
+
+需要 Microsoft Store 版 Codex。安装包内含第三方账号管理工具 codex-auth，用于管理本机登录记录。登录由 Codex 自带的命令行组件处理，无需单独安装 Node.js 或 npm。
+
+安装与卸载不会清除已保存的账号。切换会重启 Codex，请先保存工作。

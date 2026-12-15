@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{66701864-9FAD-43D9-B95B-D1CBCDF67B58}" Name="CodexShift" Manufacturer="CodexShift contributors"
+           Version="1.0.0" Language="2052" Codepage="936" UpgradeCode="{DCF27B42-04E6-4314-8C56-7B621A3A91A3}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             SummaryCodepage="936" Description="CodexShift 1.0.0（Windows x64）"/>
+    <MajorUpgrade DowngradeErrorMessage="本机已安装更新版本。"/>
+    <!-- Migrate the predecessor MSI family independently of CodexShift version ordering. -->
+    <Upgrade Id="{CC97D491-7CA7-4FAA-82B0-4CBBDDDA2471}">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="MIGRATE_SWITCHER" />
+    </Upgrade>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Property Id="ARPPRODUCTICON" Value="CodexShiftIcon.exe"/>
+    <Icon Id="CodexShiftIcon.exe" SourceFile="src\Switcher.ico"/>
+    <PropertyRef Id="WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED"/>
+    <Condition Message="请使用 Windows 10 或更高版本的 64 位系统。">Installed OR (VersionNT64 &gt;= 603)</Condition>
+    <Condition Message="请先通过 Windows 更新安装 .NET Framework 4.8。">Installed OR WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="CodexShift">
+          <Component Id="Application" Guid="{3E68BA2B-B05A-4FD4-AB5D-C0198EE52A26}" Win64="yes">
+            <File Id="SwitcherExe" Source="artifacts\app\Switcher.exe" Checksum="yes"/>
+            <File Id="AppLicense" Name="LICENSE.txt" Source="LICENSE"/>
+            <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="Version"
+                           Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+            <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="InstallPath"
+                           Type="string" Value="[INSTALLFOLDER]"/>
+            <RemoveFolder Id="AppDir" On="uninstall"/>
+          </Component>
+          <Directory Id="Runtime" Name="runtime">
+            <Component Id="AccountManager" Guid="{E3052E38-2944-43AD-B4B6-681C19EB2E81}" Win64="yes">
+              <File Id="Auth" Source="artifacts\tools\package\bin\codex-auth.exe"/>
+              <File Id="AuthLicense" Name="LICENSE-codex-auth.txt" Source="artifacts\tools\package\LICENSE"/>
+              <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="AccountManager"
+                             Type="string" Value="0.4.1" KeyPath="yes"/>
+              <RemoveFolder Id="RuntimeDir" On="uninstall"/>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopEntry" Guid="{DE913EB6-6DB7-44FE-96CF-B14517EAB9C3}" Win64="yes">
+          <Condition>(NOT Installed AND DESKTOPSHORTCUT = "1") OR (Installed AND ?DesktopEntry = 3)</Condition>
+          <Shortcut Id="DesktopLink" Name="CodexShift" Target="[INSTALLFOLDER]Switcher.exe" WorkingDirectory="INSTALLFOLDER" Icon="CodexShiftIcon.exe"/>
+          <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+      <Directory Id="StartupFolder">
+        <Component Id="StartupEntry" Guid="{1B55C0BA-C7EB-4B50-91D2-65338BEEF075}" Win64="yes">
+          <Condition>(NOT Installed AND AUTOSTART = "1") OR (Installed AND ?StartupEntry = 3)</Condition>
+          <Shortcut Id="StartupLink" Name="CodexShift 菜单" Target="[INSTALLFOLDER]Switcher.exe"
+                    Arguments="--quick" WorkingDirectory="INSTALLFOLDER" Icon="CodexShiftIcon.exe"/>
+          <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="Startup" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="MenuEntry" Guid="{6D2208C8-2445-43EB-89AE-A24B103BB7E1}" Win64="yes">
+          <Shortcut Id="MenuLink" Name="CodexShift" Target="[INSTALLFOLDER]Switcher.exe" WorkingDirectory="INSTALLFOLDER" Icon="CodexShiftIcon.exe"/>
+          <RegistryValue Root="HKCU" Key="Software\CodexAccountSwitcher\Setup" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Switcher" Title="CodexShift" Level="1">
+      <ComponentRef Id="Application"/>
+      <ComponentRef Id="AccountManager"/>
+      <ComponentRef Id="DesktopEntry"/>
+      <ComponentRef Id="StartupEntry"/>
+      <ComponentRef Id="MenuEntry"/>
+    </Feature>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER"/>
+    <Property Id="INSTALLFOLDER" Secure="yes"/>
+    <Property Id="SAVEDINSTALLDIR" Secure="yes">
+      <RegistrySearch Id="PreviousFolder" Root="HKCU" Key="Software\CodexAccountSwitcher\Setup"
+                      Name="InstallPath" Type="raw" Win64="yes"/>
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[SAVEDINSTALLDIR]" Before="CostInitialize" Sequence="both">
+      SAVEDINSTALLDIR AND NOT INSTALLFOLDER
+    </SetProperty>
+    <Property Id="DESKTOPSHORTCUT" Value="1" Secure="yes"/>
+    <Property Id="AUTOSTART" Value="0" Secure="yes"/>
+    <Property Id="desktopChoice" Value="1"/>
+    <Property Id="launchChoice" Value="1"/>
+    <UI>
+      <UIRef Id="WixUI_InstallDir"/>
+      <!-- Replace the stock directory page in both directions. Maintenance keeps the standard flow. -->
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="OptionsDlg" Order="20">LicenseAccepted = "1" AND NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="OptionsDlg" Order="20">NOT Installed</Publish>
+      <Dialog Id="OptionsDlg" Width="370" Height="270" Title="[ProductName] 安装向导">
+        <Control Id="Folder" Type="PathEdit" X="20" Y="69" Width="260" Height="18" Property="WIXUI_INSTALLDIR" Indirect="yes"/>
+        <Control Id="Browse" Type="PushButton" X="286" Y="68" Width="64" Height="19" Text="浏览(&amp;R)...">
+          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+        </Control>
+        <Control Id="Desktop" Type="CheckBox" X="20" Y="125" Width="330" Height="17"
+                 Property="desktopChoice" CheckBoxValue="1" Text="创建桌面快捷方式"/>
+        <Control Id="Startup" Type="CheckBox" X="20" Y="150" Width="330" Height="17"
+                 Property="startupChoice" CheckBoxValue="1" Text="开机启动（登录 Windows 后在后台启用 Codex 菜单入口）"/>
+        <Control Id="Launch" Type="CheckBox" X="20" Y="175" Width="330" Height="17"
+                 Property="launchChoice" CheckBoxValue="1" Text="安装完成后立即打开账号切换器"/>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="上一步(&amp;B)">
+          <Publish Event="NewDialog" Value="LicenseAgreementDlg">1</Publish>
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="下一步(&amp;N)">
+          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+          <Publish Event="DoAction" Value="WixUIValidatePath" Order="2">1</Publish>
+          <Publish Event="SpawnDialog" Value="InvalidDirDlg" Order="3">WIXUI_INSTALLDIR_VALID &lt;&gt; "1"</Publish>
+          <Publish Property="DESKTOPSHORTCUT" Value="1" Order="4">desktopChoice</Publish>
+          <Publish Property="DESKTOPSHORTCUT" Value="0" Order="5">NOT desktopChoice</Publish>
+          <Publish Property="AUTOSTART" Value="1" Order="6">startupChoice</Publish>
+          <Publish Property="AUTOSTART" Value="0" Order="7">NOT startupChoice</Publish>
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="8">WIXUI_INSTALLDIR_VALID = "1"</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="取消">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+        <Control Id="Heading" Type="Text" X="20" Y="13" Width="330" Height="18" Transparent="yes"
+                 NoPrefix="yes" Text="{\WixUI_Font_Bigger}安装位置与启动选项"/>
+        <Control Id="TopLine" Type="Line" X="0" Y="38" Width="370" Height="0"/>
+        <Control Id="FolderLabel" Type="Text" X="20" Y="50" Width="330" Height="15" Text="{\WixUI_Font_Title}安装文件夹"/>
+        <Control Id="Hint" Type="Text" X="20" Y="92" Width="330" Height="20" Text="请选择有写入权限的专用文件夹，账号数据将保留在原位置。"/>
+        <Control Id="Info" Type="Text" X="20" Y="207" Width="330" Height="18" Text="仅为当前用户安装。始终可从开始菜单打开切换器。"/>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0"/>
+      </Dialog>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchPicker" Order="1">launchChoice = "1" AND NOT Installed AND NOT REMOVE</Publish>
+    </UI>
+    <WixVariable Id="WixUILicenseRtf" Value="artifacts\app\License.rtf"/>
+    <Property Id="WixShellExecTarget" Value="[#SwitcherExe]"/>
+    <CustomAction Id="LaunchPicker" BinaryKey="WixCA" DllEntry="WixShellExec" Execute="immediate" Impersonate="yes" Return="check"/>
+  </Product>
+</Wix>
