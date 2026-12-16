@@ -17,8 +17,8 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("CodexShift")]
 [assembly: AssemblyProduct("CodexShift")]
 [assembly: AssemblyCompany("CodexShift contributors")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 
 namespace Switcher {
     // Vector decoration. All coordinates are device-independent; no bitmap backgrounds.
@@ -70,7 +70,7 @@ namespace Switcher {
         }
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
-        public Desktop(IBackend backend,WorkspaceNames preferences=null) {
+        public Desktop(IBackend backend,WorkspaceNames preferences=null,MenuEntry entry=null) {
             source=backend;
             names=preferences??new WorkspaceNames(backend is LocalBackend ? System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexAccountSwitcher","Workspaces") : null);
@@ -98,29 +98,8 @@ namespace Switcher {
             };
             Find<Button>("Minimize").Click+=(s,e)=>WindowState=WindowState.Minimized;
             Find<Button>("CloseWindow").Click+=(s,e)=>Close();
-            var shortcut=Find<Button>("MenuButton");
-            if(backend is LocalBackend) {
-                Action updateShortcut=()=>{
-                    bool running=QuickButton.Running;
-                    shortcut.Content=running?"菜单入口已开":"开启菜单入口";
-                    shortcut.Foreground=Ink(running?"#087258":"#596070");
-                    shortcut.ToolTip=running?"点击关闭「退出登录」旁的切换账号入口":
-                        "在「退出登录」旁显示切换账号入口，仅本次 Windows 登录有效";
-                };
-                Activated+=(s,e)=>updateShortcut();
-                shortcut.Click+=async(s,e)=>{
-                    shortcut.IsEnabled=false;
-                    try {
-                        bool start=!QuickButton.Running;
-                        if(start) QuickButton.Start();else QuickButton.Stop();
-                        for(int i=0;i<30 && QuickButton.Running!=start;i++) await Task.Delay(100);
-                        updateShortcut();
-                        if(QuickButton.Running!=start) Notice("入口状态未改变，请重试。",true);
-                        else Notice(start?"打开 Codex 头像菜单，在「退出登录」旁点「切换账号」。":"已关闭菜单入口。",false,true);
-                    } catch(Exception) {Notice("无法更新菜单入口，请检查安装目录。",true);}
-                    finally {shortcut.IsEnabled=true;}
-                };
-            } else {shortcut.Content="开启菜单入口";shortcut.IsEnabled=false;}
+            if(entry==null && backend is LocalBackend) entry=MenuEntry.Local;
+            BindMenu(entry);
             add=Find<Button>("Add"); refresh=Find<Button>("Reload");
             addSpace=Find<Button>("AddSpace");editSpace=Find<Button>("EditSpace");
             addSpace.Click+=async (s,e)=>await Submit(null,true);
@@ -149,6 +128,33 @@ namespace Switcher {
             SetBusy(true);
             Loaded+=async (s,e)=>await LoadList();
             if(backend is LocalBackend) Activated+=async (s,e)=>await RefreshOnReturn();
+        }
+        void BindMenu(MenuEntry entry) {
+            var shortcut=Find<Button>("MenuButton");
+            if(entry==null) {shortcut.IsEnabled=false;return;}
+            Activated+=(s,e)=>{if(shortcut.IsEnabled) UpdateMenu(entry,shortcut);};
+            Loaded+=async(s,e)=>{
+                if(entry.Enabled && !entry.Running) await ChangeMenu(entry,shortcut,true,true);
+                else UpdateMenu(entry,shortcut);
+            };
+            shortcut.Click+=async(s,e)=>await ChangeMenu(entry,shortcut,!entry.Running,false);
+        }
+        static void UpdateMenu(MenuEntry entry,Button shortcut) {
+            bool running=entry.Running;
+            shortcut.Content=running?"菜单入口已开":"开启菜单入口";
+            shortcut.Foreground=Ink(running?"#087258":"#596070");
+            shortcut.ToolTip=running?"点击关闭菜单入口，关闭后下次也不会自动开启":
+                "在「退出登录」旁显示切换账号入口，下次打开时自动开启";
+        }
+        async Task ChangeMenu(MenuEntry entry,Button shortcut,bool start,bool automatic) {
+            shortcut.IsEnabled=false;
+            if(automatic) shortcut.Content="入口开启中…";
+            try {
+                if(!automatic) entry.Remember(start);
+                if(!await entry.Apply(start)) Notice("入口状态未改变，请重试。",true);
+                else if(!automatic) Notice(start?"打开 Codex 头像菜单，在「退出登录」旁点「切换账号」。":"已关闭菜单入口。",false,true);
+            } catch(Exception) {Notice("无法更新菜单入口，请检查安装目录和设置权限。",true);}
+            finally {shortcut.IsEnabled=true;UpdateMenu(entry,shortcut);}
         }
         internal bool Busy {get{return busy;}}
         void SetBusy(bool value) {

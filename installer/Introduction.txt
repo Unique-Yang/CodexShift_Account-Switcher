@@ -1,4 +1,4 @@
-CodexShift v1.0.0  ·  Windows x64
+CodexShift v1.0.1  ·  Windows x64
 
 CodexShift 是独立的第三方工具，与 OpenAI 无隶属关系。
 

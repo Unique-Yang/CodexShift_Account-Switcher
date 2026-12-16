@@ -131,7 +131,7 @@ namespace Switcher {
             process=Process.Start(info);
             try {
                 process.BeginErrorReadLine();
-                Call("initialize",new {clientInfo=new {name="codex_account_switcher",title=Program.ProductName,version="1.0.0"},
+                Call("initialize",new {clientInfo=new {name="codex_account_switcher",title=Program.ProductName,version="1.0.1"},
                     capabilities=new {experimentalApi=true}});
                 process.StandardInput.WriteLine("{\"method\":\"initialized\",\"params\":{}}");
             } catch { Dispose();throw; }

@@ -39,7 +39,7 @@ try {
     $body=$licenses.Replace('\','\\').Replace('{','\{').Replace('}','\}').Replace("`r",'').Replace("`n",'\par ')
     $body=[regex]::Replace($body,'[^\x00-\x7f]',{param($m) '\u'+[BitConverter]::ToInt16([BitConverter]::GetBytes([char]$m.Value),0)+'?'})
     [IO.File]::WriteAllText("$out\License.rtf",'{\rtf1\ansi\ansicpg936\deff0{\fonttbl{\f0\fnil\fcharset134 Microsoft YaHei;}}\uc1\fs19\f0 '+$body+'}',[Text.Encoding]::ASCII)
-    $output="dist\CodexShift-1.0.0-x64.msi"
+    $output="dist\CodexShift-1.0.1-x64.msi"
     $ext=@('-ext',"$tools\wix\WixUIExtension.dll",'-ext',"$tools\wix\WixUtilExtension.dll",'-ext',"$tools\wix\WixNetFxExtension.dll")
     & "$tools\wix\candle.exe" -nologo -arch x64 @ext -out "$out\Setup.wixobj" installer\Setup.wxs
     if ($LASTEXITCODE) {throw 'WiX compilation failed'}

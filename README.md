@@ -4,7 +4,7 @@
 
 [![下载 CodexShift 最新安装包 · Windows x64 · MSI](docs/download.svg)](https://github.com/Unique-Yang/CodexShift_Account-Switcher/releases/latest/download/CodexShift-x64.msi)
 
-**Windows 10/11 x64** · 双击 MSI 安装，打开「CodexShift」，点击顶栏的 **「开启菜单入口」**。需要 Microsoft Store 版 Codex，无需另装 Node.js 或 npm。
+**Windows 10/11 x64** · 双击 MSI 安装，首次打开「CodexShift」时会自动开启菜单入口。需要 Microsoft Store 版 Codex，无需另装 Node.js 或 npm。
 
 [安装与更新说明](installer/README.md) · [发布说明与单文件版](https://github.com/Unique-Yang/CodexShift_Account-Switcher/releases/latest)
 
@@ -14,7 +14,7 @@
   <sub>点击「切换账号」打开 CodexShift，选定目标后才会切换。</sub>
 </p>
 
-在选择器里展开账号，查看各空间的剩余额度和重置时间，再点击目标行的 **「切换空间」** 或 **「切换账号」**。关闭选择器后，菜单入口仍然可用。安装时勾选「开机启动」后，下次登录 Windows 会自动启用菜单入口。
+在选择器里展开账号，查看各空间的剩余额度和重置时间，再点击目标行的 **「切换空间」** 或 **「切换账号」**。关闭选择器后，菜单入口仍然可用。顶部点击「菜单入口已开」或右键点击入口可关闭，重新打开后仍会保留你的选择。
 
 > [!WARNING]
 > **选择目标前请保存工作。** 点击目标行后，切换器会先停止本轮后台额度查询，核对账号并重启 Codex，必要时会结束后台桌面进程，正在运行的任务可能中断。仅查看或刷新额度不会重启 Codex。
@@ -22,9 +22,9 @@
 CodexShift 是独立的 Windows 社区工具，与 OpenAI 无隶属关系。菜单按钮由切换器提供，不修改 Codex 安装文件。
 
 <p align="center">
-  <img src="docs/workspaces.png" width="390" alt="CodexShift v1.0.0 按账号分组的工作空间列表，显示当前工作空间、剩余额度和重置时间">
+  <img src="docs/workspaces.png" width="390" alt="CodexShift v1.0.1 按账号分组的工作空间列表，显示当前工作空间、剩余额度和重置时间">
   <br>
-  <sub>CodexShift v1.0.0 · 预览使用虚构账号和模拟额度。</sub>
+  <sub>CodexShift v1.0.1 · 预览使用虚构账号和模拟额度。</sub>
 </p>
 
 ## 快速开始
@@ -58,7 +58,7 @@ npm.cmd root --global
 
 #### 2. 运行切换器
 
-**已下载 EXE** 的用户可直接双击 `Switcher.exe`，点击「开启菜单入口」，再打开 Codex 左下角的头像菜单。
+**已下载 EXE** 的用户可直接双击 `Switcher.exe`，菜单入口默认开启。打开 Codex 左下角的头像菜单即可使用。
 
 **从源码编译** 的用户请先解压源码，在包含 `Build.ps1` 的目录打开 Windows PowerShell。编译使用 .NET Framework 自带的 64 位 C# 编译器，无需 Visual Studio。
 
@@ -87,9 +87,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
 | 授权刷新 | 共用登录的空间有时无法单独读取额度。点击该行的「授权刷新」，在浏览器中选择相同邮箱和目标空间。成功后可自动刷新。 |
 | 补齐空间 | 「同步全部」仅在有待同步记录时出现，会临时切换当前登录下可访问的空间，并尝试恢复原空间。此操作可能重启 Codex。日常查额度无需同步。 |
 | 删除记录 | 点击垃圾桶，确认只删除一个空间或整个账号的本机记录。涉及当前登录时可能重启 Codex。不会注销线上账号或退出团队。 |
-| 打开菜单入口 | 点击顶栏「开启菜单入口」，再打开 Codex 头像菜单，在「退出登录」旁点击「切换账号」。这一步仅打开选择器。 |
+| 管理菜单入口 | 首次打开时默认开启。点击顶栏「菜单入口已开」可关闭，点击「开启菜单入口」可恢复。 |
 
-菜单入口是独立的小窗口，通过 Windows UI 自动化定位菜单项。关闭选择器后，已开启的入口仍会运行。它不修改 Codex 安装文件。MSI 安装版可选择在登录 Windows 时自动启用入口，默认关闭。
+菜单入口是独立的小窗口，通过 Windows UI 自动化定位菜单项。关闭选择器后，已开启的入口仍会运行。它不修改 Codex 安装文件。MSI 安装版的「开机启动」默认不勾选。勾选后，登录 Windows 时会按保存的菜单开关状态启动入口。
 
 切换完成后，窗口底部会显示本次耗时。将鼠标停在标题栏空白处，可查看各阶段的耗时。
 

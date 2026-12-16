@@ -682,7 +682,11 @@ namespace Switcher {
                 Assert(!Quota.Read(malformed,true).HasData,"malformed quota isolated");
                 RemovalChecks();
                 var app=new System.Windows.Application();
-                var window=new Desktop(mock) {ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=System.Windows.WindowStartupLocation.Manual,Left=32,Top=32};
+                var menuDir=Path.Combine(Path.GetTempPath(),"CodexShift-menu-"+Guid.NewGuid().ToString("N"));
+                bool running=false;
+                int starts=0;
+                Func<MenuEntry> menu=()=>new MenuEntry(menuDir,()=>running,()=>{starts++;running=true;},()=>running=false);
+                var window=new Desktop(mock,null,menu()) {ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=System.Windows.WindowStartupLocation.Manual,Left=32,Top=32};
                 Exception failure=null;
                 window.ContentRendered+=async (s,e)=>{
                     if(window.Tag!=null) return;
@@ -854,6 +858,36 @@ namespace Switcher {
                         Assert(window.GroupHeaders.All(h=>h.ActualWidth>400 && h.ActualHeight>=48) &&
                             System.Windows.Automation.AutomationProperties.GetName(window.GroupHeaders[0]).Contains("3 个空间"),"wide account header includes active and pending");
                         Render(window,"groups",2);
+                        var toggle=window.Find<System.Windows.Controls.Button>("MenuButton");
+                        Assert(running && starts==1 && (string)toggle.Content=="菜单入口已开","menu enabled on first open");
+                        Func<MenuEntry,Desktop> openMenuTest=entry=>{
+                            var w=new Desktop(new Mock(),null,entry){ShowActivated=false,ShowInTaskbar=false,Left=-12000,Top=20,
+                                WindowStartupLocation=System.Windows.WindowStartupLocation.Manual};
+                            w.Show();return w;
+                        };
+                        var secondPicker=openMenuTest(menu());
+                        await WaitForUI(()=>secondPicker.IsLoaded && !secondPicker.Busy);
+                        Assert(starts==1,"menu does not launch a second helper");
+                        secondPicker.Close();
+                        Click(toggle);
+                        Assert(!running && !menu().Enabled && (string)toggle.Content=="开启菜单入口","menu opt-out saved");
+                        var disabledPicker=openMenuTest(menu());
+                        await WaitForUI(()=>disabledPicker.IsLoaded && !disabledPicker.Busy);
+                        Assert(!running && starts==1,"menu stays off after reopening");
+                        disabledPicker.Close();
+                        Click(toggle);
+                        Assert(running && starts==2 && menu().Enabled,"menu re-enable clears opt-out");
+                        running=false;
+                        var failedPicker=openMenuTest(new MenuEntry(menuDir,()=>false,()=>{throw new InvalidOperationException();},()=>{}));
+                        await WaitForUI(()=>failedPicker.IsLoaded && !failedPicker.Busy);
+                        var retry=failedPicker.Find<System.Windows.Controls.Button>("MenuButton");
+                        Assert(retry.IsEnabled && (string)retry.Content=="开启菜单入口","menu startup failure allows retry");
+                        failedPicker.Close();
+                        var reopened=openMenuTest(menu());
+                        await WaitForUI(()=>reopened.IsLoaded && !reopened.Busy);
+                        Assert(running && starts==3,"menu restarts after helper exit");
+                        reopened.Close();
+                        Directory.Delete(menuDir);
                         stable("async discovery keeps window size and position");
                         var openHeight=window.Rows.ActualHeight;
                         Click(window.GroupHeaders[0]);window.UpdateLayout();

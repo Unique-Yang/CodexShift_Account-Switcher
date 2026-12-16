@@ -9,6 +9,38 @@ using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Switcher {
+    // Keep the user's opt-out separate from the lifetime of the helper process.
+    internal sealed class MenuEntry {
+        internal static readonly MenuEntry Local=new MenuEntry(System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexAccountSwitcher"),
+            ()=>QuickButton.Running,QuickButton.Start,QuickButton.Stop);
+        readonly string disabledFile;
+        readonly Func<bool> running;
+        readonly Action start,stop;
+        internal MenuEntry(string folder,Func<bool> running,Action start,Action stop) {
+            disabledFile=System.IO.Path.Combine(folder,"Menu.disabled");
+            this.running=running;this.start=start;this.stop=stop;
+        }
+        internal bool Enabled {get{return !System.IO.File.Exists(disabledFile);}}
+        internal bool Running {get{return running();}}
+        internal void Remember(bool enabled) {
+            if(enabled==Enabled) return;
+            if(enabled) System.IO.File.Delete(disabledFile);
+            else {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(disabledFile));
+                using(System.IO.File.Create(disabledFile)) {}
+            }
+        }
+        internal async System.Threading.Tasks.Task<bool> Apply(bool enabled) {
+            if(Running!=enabled) {
+                if(enabled) start();else stop();
+                for(int i=0;i<30 && Running!=enabled;i++)
+                    await System.Threading.Tasks.Task.Delay(100);
+            }
+            return Running==enabled;
+        }
+    }
+
     // An independent window. Only shown beside a verified, visible account menu.
     internal sealed class QuickButton : Window {
         const string ExitName=@"Local\CodexAccountSwitcher.CloseQuick.1";
@@ -80,7 +112,11 @@ namespace Switcher {
                 Template=new ControlTemplate(typeof(Button)){VisualTree=presenter}};
             System.Windows.Automation.AutomationProperties.SetName(button,"切换账号");
             Content=button;
-            AddItem("关闭菜单入口",Close);
+            AddItem("关闭菜单入口",()=>{
+                try {if(watchHost) MenuEntry.Local.Remember(false);}
+                catch(Exception) {MessageBox.Show("无法保存设置，本次关闭后下次可能自动开启。",Program.ProductName);}
+                Close();
+            });
             button.ContextMenu=menu;
             button.Click+=(s,e)=>OpenPicker();
             handle=new WindowInteropHelper(this).EnsureHandle();
@@ -172,7 +208,7 @@ namespace Switcher {
         internal static void Run() {
             bool first;
             using(var mutex=new Mutex(true,@"Local\CodexAccountSwitcher.Quick.1",out first)) {
-                if(!first) return;
+                if(!first || !MenuEntry.Local.Enabled) return;
                 using(var exit=new EventWaitHandle(false,EventResetMode.AutoReset,ExitName)) {
                     var app=new Application();
                     var button=new QuickButton();

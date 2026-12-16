@@ -57,12 +57,12 @@
       <TextBlock Name="BrandName" Text="CodexShift" Margin="9,-1,0,0" FontSize="18" FontWeight="SemiBold" Foreground="#171B29" VerticalAlignment="Center"/>
       <Border Width="1" Height="15" Background="#DCE0E7" Margin="9,2,9,0"/>
       <TextBlock Text="账号切换" FontSize="14" VerticalAlignment="Center" Margin="0,1,0,0" Foreground="#596070"/>
-      <TextBlock Text="v1.0.0" FontSize="11" VerticalAlignment="Center" Margin="8,3,0,0" Foreground="#697283"/>
+      <TextBlock Text="v1.0.1" FontSize="11" VerticalAlignment="Center" Margin="8,3,0,0" Foreground="#697283"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Margin="0,0,9,0" HorizontalAlignment="Right">
       <Button Name="MenuButton" Style="{StaticResource Tool}" Width="94" Margin="0,0,9,0" FontSize="12.5"
               Content="菜单入口" AutomationProperties.Name="显示或关闭 Codex 菜单入口"
-              ToolTip="在 Codex 的「退出登录」旁显示切换账号入口，仅本次 Windows 登录有效"/>
+              ToolTip="在 Codex 的「退出登录」旁显示切换账号入口，自动记住开关状态"/>
       <Button Name="Minimize" ToolTip="最小化" AutomationProperties.Name="最小化" Style="{StaticResource Tool}">
         <Path Style="{StaticResource Glyph}" Data="M3,9 H15"/>
       </Button>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="{66701864-9FAD-43D9-B95B-D1CBCDF67B58}" Name="CodexShift" Manufacturer="CodexShift contributors"
-           Version="1.0.0" Language="2052" Codepage="936" UpgradeCode="{DCF27B42-04E6-4314-8C56-7B621A3A91A3}">
+  <Product Id="{B24E971B-CF30-4D4D-A913-3F909A9D7C1F}" Name="CodexShift" Manufacturer="CodexShift contributors"
+           Version="1.0.1" Language="2052" Codepage="936" UpgradeCode="{DCF27B42-04E6-4314-8C56-7B621A3A91A3}">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
-             SummaryCodepage="936" Description="CodexShift 1.0.0（Windows x64）"/>
+             SummaryCodepage="936" Description="CodexShift 1.0.1（Windows x64）"/>
     <MajorUpgrade DowngradeErrorMessage="本机已安装更新版本。"/>
     <!-- Migrate the predecessor MSI family independently of CodexShift version ordering. -->
     <Upgrade Id="{CC97D491-7CA7-4FAA-82B0-4CBBDDDA2471}">
